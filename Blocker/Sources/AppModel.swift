@@ -126,8 +126,8 @@ final class AppModel {
         }
         if let configError {
             result.append(Problem(
-                id: "config", title: "There's a mistake in your block list",
-                detail: "\(configError)\nBlocker is still using your previous list.",
+                id: "config", title: "There's a mistake in your settings file",
+                detail: "\(configError)\nBlocker is still using your previous settings. Changing anything in Settings will fix the file.",
                 fix: .openConfig))
         }
         return result
@@ -149,6 +149,35 @@ final class AppModel {
         session.endEarly(config: config, now: now)
         applyRules()
         saveSessionIfChanged()
+    }
+
+    /// Writes settings to the config file. Same rules as editing the file by hand: during
+    /// a block the changes wait until it ends.
+    func save(_ newConfig: Config) {
+        do {
+            try FileManager.default.createDirectory(at: Self.configURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try newConfig.jsonData().write(to: Self.configURL, options: .atomic)
+        } catch {
+            configError = "Couldn't save settings: \(error.localizedDescription)"
+            return
+        }
+        reloadConfigIfChanged()
+    }
+
+    func showConfigFile() {
+        ensureConfigExists()
+        NSWorkspace.shared.activateFileViewerSelecting([Self.configURL])
+    }
+
+    /// Outside a block, asks before quitting so a stray click doesn't close Blocker.
+    func confirmQuit() {
+        NSApp.activate()
+        let alert = NSAlert()
+        alert.messageText = "Quit Blocker?"
+        alert.informativeText = "Nothing will be blocked until you open Blocker again or log in."
+        alert.addButton(withTitle: "Quit")
+        alert.addButton(withTitle: "Cancel")
+        if alert.runModal() == .alertFirstButtonReturn { NSApp.terminate(nil) }
     }
 
     func requestAutomation() { watchers.forEach { $0.requestPermission() } }

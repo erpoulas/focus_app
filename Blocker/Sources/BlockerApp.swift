@@ -44,12 +44,12 @@ struct MenuPanel: View {
             }
 
             HStack {
-                Button("Edit Block List") { model.openConfig() }
+                Button("Settings…") { SettingsWindow.shared.show(model: model) }
                 Spacer()
                 if model.isBlocking {
                     Button("Emergency Exit…") { EmergencyExitWindow.shared.show(model: model) }
                 } else {
-                    Button("Quit") { NSApplication.shared.terminate(nil) }
+                    Button("Quit") { model.confirmQuit() }
                 }
             }
             .buttonStyle(.link)
@@ -113,7 +113,7 @@ struct MenuPanel: View {
     private func blockingSummary(_ config: Config?, verb: String) -> String {
         guard let config else { return "" }
         let sites = config.sites.count, apps = config.apps.count
-        if sites == 0 && apps == 0 { return "Your block list is empty.\nClick “Edit Block List” to add sites." }
+        if sites == 0 && apps == 0 { return "Your block list is empty.\nOpen Settings to add sites or apps." }
         var parts: [String] = []
         if sites > 0 { parts.append("\(sites) site\(sites == 1 ? "" : "s")") }
         if apps > 0 { parts.append("\(apps) app\(apps == 1 ? "" : "s")") }
@@ -136,7 +136,7 @@ struct ProblemCard: View {
             switch problem.fix {
             case .askPermission: Button("Allow Access") { model.requestAutomation() }
             case .openSettings: Button("Open Settings") { model.openAutomationSettings() }
-            case .openConfig: Button("Fix Block List") { model.openConfig() }
+            case .openConfig: Button("Open Settings") { SettingsWindow.shared.show(model: model) }
             case .none: EmptyView()
             }
         }
