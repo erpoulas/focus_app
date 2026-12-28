@@ -181,9 +181,9 @@ struct SettingsView: View {
                         .disabled(!limitsChanged || draft.limitsProblem != nil)
                 }
             } header: {
-                Text("Daily time limits")
+                Text("Time limits")
             } footer: {
-                Text("Time counts while the site is open in Safari or Chrome. Lower limits work right away; higher limits, and removed ones, start tomorrow.")
+                Text("Time counts while the site is open in Safari or Chrome. The hourly allowance resets on the hour; the daily one at midnight. Lower limits work right away; higher limits, and removed ones, start tomorrow.")
             }
 
             Section {
@@ -384,6 +384,10 @@ struct LimitsEditor: View {
                 }
             }
             .padding(.vertical, 4)
+        }
+        if draft.limits.isEmpty {
+            Text("No time limits yet. Add a site to allow, say, 5 minutes an hour and 20 minutes a day.")
+                .foregroundStyle(.secondary)
         }
         HStack {
             TextField("Website", text: $newSite, prompt: Text("instagram.com"))
