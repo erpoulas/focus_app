@@ -158,3 +158,69 @@ struct RuleParsingTests {
         #expect(blocked("https://reddit.com/", sites: ["  reddit.com  "]))
     }
 }
+
+@Suite("Path wildcards")
+struct PathWildcardTests {
+    let posts = ["reddit.com/r/*/comments"]
+
+    @Test func starMatchesOneSegment() {
+        #expect(blocked("https://www.reddit.com/r/swift/comments/abc123/how_do_i/", sites: posts))
+        #expect(blocked("https://old.reddit.com/r/AskReddit/comments/xyz/", sites: posts))
+        #expect(blocked("https://reddit.com/r/swift/comments", sites: posts))
+    }
+
+    @Test func starNeedsASegment() {
+        #expect(!blocked("https://reddit.com/r/comments", sites: posts))
+        #expect(!blocked("https://reddit.com/r/", sites: posts))
+    }
+
+    @Test func otherPagesDontMatch() {
+        #expect(!blocked("https://reddit.com/r/swift", sites: posts))
+        #expect(!blocked("https://reddit.com/r/swift/top", sites: posts))
+        #expect(!blocked("https://reddit.com/r/swift/commentsabc", sites: posts))
+        #expect(!blocked("https://reddit.com/user/someone/comments", sites: posts))
+    }
+
+    @Test func starCanBeLast() {
+        #expect(blocked("https://example.com/a/b", sites: ["example.com/a/*"]))
+        #expect(!blocked("https://example.com/a", sites: ["example.com/a/*"]))
+    }
+
+    @Test(arguments: ["reddit.com/r/ask*", "reddit.com/r/*x/comments", "reddit.com/**"])
+    func partialStarsAreInvalid(_ rule: String) {
+        #expect(SiteRule(rule) == nil)
+    }
+
+    @Test func tidyKeepsStar() {
+        #expect(SiteRule.tidy("https://www.reddit.com/r/*/comments/") == "reddit.com/r/*/comments")
+    }
+}
+
+@Suite("Reddit: posts yes, feeds no")
+struct RedditSetupTests {
+    let sites = ["reddit.com"]
+    let allow = ["reddit.com/r/*/comments", "reddit.com/comments"]
+
+    @Test(arguments: [
+        "https://www.reddit.com/r/swift/comments/1abc/how_do_i_use_async/",
+        "https://old.reddit.com/r/AskReddit/comments/xyz/what_is/",
+        "https://www.reddit.com/comments/1abc",
+    ])
+    func postsFromSearchOpen(_ url: String) {
+        #expect(!blocked(url, sites: sites, allow: allow))
+    }
+
+    @Test(arguments: [
+        "https://www.reddit.com/",
+        "https://www.reddit.com/r/popular/",
+        "https://www.reddit.com/r/all",
+        "https://www.reddit.com/r/AskReddit/",
+        "https://www.reddit.com/r/AskReddit/top/?t=day",
+        "https://www.reddit.com/search/?q=swift",
+        "https://www.reddit.com/user/someone/",
+        "https://old.reddit.com/",
+    ])
+    func feedsAreBlocked(_ url: String) {
+        #expect(blocked(url, sites: sites, allow: allow))
+    }
+}

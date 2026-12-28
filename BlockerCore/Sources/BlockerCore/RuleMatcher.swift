@@ -6,6 +6,8 @@ import Foundation
 /// - `*.tumblr.com` matches subdomains only, not tumblr.com itself.
 /// - `reddit.com/r/videos` additionally requires the path to be `/r/videos` or below it,
 ///   matched on whole segments (so not `/r/videosgames`).
+/// - In a path, `*` stands for exactly one whole segment: `reddit.com/r/*/comments`
+///   matches any subreddit's post pages.
 ///
 /// Matching is case-insensitive; schemes, ports, a leading `www.` and a trailing dot are ignored.
 public struct SiteRule: Equatable, Hashable, Sendable {
@@ -17,6 +19,8 @@ public struct SiteRule: Equatable, Hashable, Sendable {
     public let host: HostPattern
     /// Lowercased, percent-decoded, starts with "/", no trailing slash. `nil` = any path.
     public let pathPrefix: String?
+    /// `pathPrefix` split on "/"; a "*" segment matches any one segment.
+    private let pathSegments: [Substring]
 
     public init?(_ text: String) {
         var s = text.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -37,9 +41,12 @@ public struct SiteRule: Equatable, Hashable, Sendable {
         host = subdomainsOnly ? .subdomainsOnly(hostText) : .domainAndSubdomains(hostText)
 
         guard let path = Self.normalizePath(pathText),
-              !path.contains("*"),
               !path.contains(where: \.isWhitespace) else { return nil }
+        let segments = path.split(separator: "/")
+        // "*" only as a whole segment; "r/ask*" or "**" are not rules.
+        guard segments.allSatisfy({ $0 == "*" || !$0.contains("*") }) else { return nil }
         pathPrefix = path.isEmpty ? nil : path
+        pathSegments = segments
     }
 
     /// Cleans up what someone typed or pasted ("https://www.Reddit.com/r/videos/?x=1")
@@ -61,8 +68,10 @@ public struct SiteRule: Equatable, Hashable, Sendable {
         case .subdomainsOnly(let d): hostMatches = urlHost.hasSuffix("." + d)
         }
         guard hostMatches else { return false }
-        guard let prefix = pathPrefix else { return true }
-        return urlPath == prefix || urlPath.hasPrefix(prefix + "/")
+        guard !pathSegments.isEmpty else { return true }
+        let urlSegments = urlPath.split(separator: "/")
+        guard urlSegments.count >= pathSegments.count else { return false }
+        return zip(pathSegments, urlSegments).allSatisfy { rule, part in rule == "*" || rule == part }
     }
 
     // MARK: Normalization shared by rules and URLs
