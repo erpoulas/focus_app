@@ -13,17 +13,19 @@ struct Browser: Hashable, Sendable {
     /// How a tab is addressed: Safari tabs have an index, Chrome tabs a stable id.
     let tabKey: TabKey
     let urlProperty: FourCharCode
+    /// Always send YouTube Shorts to the normal player, even outside sessions.
+    let redirectsShorts: Bool
 
     static let safari = Browser(
         name: "Safari", bundleID: "com.apple.Safari",
         tabClass: AE.code("bTab"), activeTabProperty: AE.code("cTab"),
-        tabKey: .index, urlProperty: AE.code("pURL"))
+        tabKey: .index, urlProperty: AE.code("pURL"), redirectsShorts: true)
 
     // Codes from Chrome's scripting dictionary. Not tested on this Mac (Chrome not installed).
     static let chrome = Browser(
         name: "Chrome", bundleID: "com.google.Chrome",
         tabClass: AE.code("CrTb"), activeTabProperty: AE.code("acTa"),
-        tabKey: .uniqueID, urlProperty: AE.code("URL "))
+        tabKey: .uniqueID, urlProperty: AE.code("URL "), redirectsShorts: false)
 
     static let all: [Browser] = [.safari, .chrome]
 }
@@ -47,7 +49,9 @@ final class BrowserWatcher: @unchecked Sendable {
     /// Report active-tab URLs every tick (needed to count time-limit usage).
     private var wantsURLs = false
     private var lastStatus: BrowserStatus?
-    private var shouldPrompt = false
+    private var shouldPrompt: Bool
+    /// The last Shorts redirect, so a slow page load isn't restarted on every tick.
+    private var lastShortsRedirect: (url: String, at: Date)?
 
     private let timeout: TimeInterval = 2
     private let windowClass = AE.code("cwin")
@@ -63,6 +67,7 @@ final class BrowserWatcher: @unchecked Sendable {
          onRedirect: @escaping @Sendable (Browser, String) -> Void,
          onActiveURLs: @escaping @Sendable (Browser, [String]) -> Void) {
         self.browser = browser
+        self.shouldPrompt = browser.redirectsShorts
         self.queue = DispatchQueue(label: "blocker.browser.\(browser.name)", qos: .userInitiated)
         self.onStatus = onStatus
         self.onRedirect = onRedirect
@@ -80,7 +85,7 @@ final class BrowserWatcher: @unchecked Sendable {
         }
     }
 
-    /// An empty list stops redirecting (permission is still monitored). Having work to
+    /// An empty list stops blocking (permission and Shorts redirects carry on). Having work to
     /// do also allows the one-time Automation prompt if the user hasn't been asked yet.
     func configure(ruleSets: [RuleSet], wantsURLs: Bool) {
         let ruleSets = ruleSets.filter { !$0.sites.isEmpty }
@@ -119,7 +124,7 @@ final class BrowserWatcher: @unchecked Sendable {
         case .unknown(let code): report(.error("permission check failed (\(code))")); return
         }
 
-        guard !ruleSets.isEmpty || wantsURLs else { return }
+        guard !ruleSets.isEmpty || wantsURLs || browser.redirectsShorts else { return }
         do {
             let urls = try enforce(ruleSets, pid: pid)
             if wantsURLs { onActiveURLs(browser, urls) }
@@ -132,7 +137,7 @@ final class BrowserWatcher: @unchecked Sendable {
         }
     }
 
-    /// Redirects blocked active tabs; returns the active tab URLs it saw.
+    /// Blanks blocked active tabs and redirects Shorts; returns the active tab URLs it saw.
     private func enforce(_ ruleSets: [RuleSet], pid: pid_t) throws -> [String] {
         var seen: [String] = []
         let ids = try AE.get(AE.property(idProperty, of: AE.every(windowClass)), pid: pid, timeout: timeout).items
@@ -158,9 +163,17 @@ final class BrowserWatcher: @unchecked Sendable {
             let urlSpec = AE.property(browser.urlProperty, of: tab)
             guard let url = try? AE.get(urlSpec, pid: pid, timeout: timeout).stringValue else { continue }
             seen.append(url)
-            guard ruleSets.contains(where: { $0.isBlocked(url) }) else { continue }
-            try AE.set(urlSpec, to: NSAppleEventDescriptor(string: "about:blank"), pid: pid, timeout: timeout)
-            onRedirect(browser, url)
+            switch TabAction.decide(url: url, ruleSets: ruleSets, redirectShorts: browser.redirectsShorts) {
+            case .leave:
+                continue
+            case .blank:
+                try AE.set(urlSpec, to: NSAppleEventDescriptor(string: "about:blank"), pid: pid, timeout: timeout)
+                onRedirect(browser, url)
+            case .open(let target):
+                if let last = lastShortsRedirect, last.url == url, Date().timeIntervalSince(last.at) < 5 { continue }
+                lastShortsRedirect = (url, Date())
+                try AE.set(urlSpec, to: NSAppleEventDescriptor(string: target), pid: pid, timeout: timeout)
+            }
         }
         return seen
     }

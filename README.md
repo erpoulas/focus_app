@@ -11,6 +11,7 @@ Built for personal use on one Mac: no App Store, accounts or analytics. Everythi
 - **App blocking** — chosen apps are closed when a session starts and again if reopened.
 - **Schedules** — block automatically on chosen days and times, including overnight (say 23:00–07:00).
 - **Daily time limits** — for example, 5 minutes of a site per hour and 20 minutes per day.
+- **No Shorts player in Safari**: a YouTube Short opens in the normal player instead, even outside sessions. If YouTube is blocked, the block wins.
 - **Hard to cheat** — a session survives quitting, force-quitting and restarts; Quit is hidden during a block; ending early means typing a random 60-character code (pasting is turned off).
 
 Everything is set up in a simple **Settings** window.
@@ -46,6 +47,12 @@ Double-click **Uninstall Blocker.command**. It won't run during a block; end the
 - Only Safari and Chrome are covered, not other browsers.
 - A blocked app that's force quit loses unsaved work.
 - This is a speed bump, not a lock. As the Mac's admin you can always get around it (changing the clock, turning it off in Login Items and so on). The point is to make giving in take deliberate effort.
+
+## Quieter YouTube (optional)
+
+`~/Documents/quiet-youtube/quiet.css` hides the home feed, related videos, comments, Shorts and end-screen suggestions. Choose it in Safari > Settings > Advanced > Style sheet.
+
+`./quiet-youtube/install.sh` adds a weekly check that sends a notification if a YouTube redesign breaks it; `./quiet-youtube/uninstall.sh` removes the check.
 
 ## For developers
 
