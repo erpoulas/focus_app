@@ -10,7 +10,7 @@ Personal macOS menu bar blocker, plus a style sheet that makes YouTube quieter i
 - `~/Documents/quiet-youtube/quiet.css`: the style sheet Safari loads. Not in this repo.
 - `quiet-youtube/`: the weekly self-check. `install.sh` sets it up; `check.sh` runs it now.
 - Installed copy and log: `~/Library/Application Support/QuietYouTube/` (`check.log`). The weekly job reads a copy of the CSS there because macOS doesn't let launchd jobs open `~/Documents`. `check.sh` refreshes that copy.
-- Shorts → normal player: `BlockerCore/Sources/BlockerCore/TabAction.swift`, called from `BrowserWatcher.swift`.
+- One Short at a time (swiping blanks the tab): `BlockerCore/Sources/BlockerCore/ShortsGuard.swift`, called from `BrowserWatcher.swift`. Don't redirect `/shorts/ID` to `/watch?v=ID`: YouTube sends signed-in people straight back, which signed-out tests don't show, and `/embed/ID` opened directly gives Error 153.
 
 ### Fix YouTube
 
