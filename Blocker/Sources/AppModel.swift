@@ -217,6 +217,7 @@ final class AppModel {
         if let rules = session.rules { ruleSets.append(rules) }
         let limitSites = limits.blockedSites
         if !limitSites.isEmpty { ruleSets.append(RuleSet(sites: limitSites, allow: limits.allow)) }
+        if !limits.alwaysBlocked.isEmpty { ruleSets.append(RuleSet(sites: limits.alwaysBlocked, allow: limits.allow)) }
         let wantsURLs = !limits.limits.isEmpty
         if ruleSets != enforcedRules || wantsURLs != enforcedWantsURLs {
             enforcedRules = ruleSets

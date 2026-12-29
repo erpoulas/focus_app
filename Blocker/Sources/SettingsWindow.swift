@@ -51,6 +51,7 @@ struct SettingsDraft: Equatable {
     var start: Int
     var end: Int
     var limits: [LimitRow]
+    var alwaysBlock: [String]
 
     struct LimitRow: Equatable, Identifiable {
         let id = UUID()
@@ -65,6 +66,7 @@ struct SettingsDraft: Equatable {
         sites = c.sites
         allow = c.allow
         apps = c.apps
+        alwaysBlock = c.alwaysBlock
         minutes = c.minutes
         scheduleOn = c.schedule != nil
         days = c.schedule?.days ?? [.monday, .tuesday, .wednesday, .thursday, .friday]
@@ -101,6 +103,7 @@ struct SettingsDraft: Equatable {
         c.sites = sites
         c.allow = allow
         c.apps = apps
+        c.alwaysBlock = alwaysBlock
         c.minutes = minutes
         c.schedule = scheduleOn ? try? Schedule(days: days, start: start, end: end) : nil
         c.limits = limits
@@ -150,11 +153,19 @@ struct SettingsView: View {
             }
 
             Section {
+                SiteList(items: $draft.alwaysBlock, placeholder: "reddit.com")
+            } header: {
+                Text("Always blocked")
+            } footer: {
+                Text("Blocked all day, every day, not just during focus sessions. Removing a site takes effect tomorrow.")
+            }
+
+            Section {
                 SiteList(items: $draft.allow, placeholder: "instagram.com/direct")
             } header: {
                 Text("Always allowed")
             } footer: {
-                Text("Pages here stay open even if they match a blocked site or a used-up time limit.")
+                Text("Pages here stay open even if they match a blocked site, an always-blocked site or a used-up time limit. Use * for any one part of an address: reddit.com/r/*/comments opens any Reddit post.")
             }
 
             Section("Blocked apps") {

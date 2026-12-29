@@ -20,6 +20,8 @@ public struct Config: Equatable, Codable, Sendable {
     public var schedule: Schedule?
     /// Daily/hourly time budgets; apply all the time, not just during a block.
     public var limits: [TimeLimit] = []
+    /// Blocked at all times, not just during a block (with `allow` still winning).
+    public var alwaysBlock: [String] = []
 
     public init() {}
 
@@ -28,7 +30,7 @@ public struct Config: Equatable, Codable, Sendable {
     /// The config as the file format `parse` reads, pretty-printed.
     public func jsonData() -> Data {
         var object: [String: Any] = [
-            "sites": sites, "allow": allow, "apps": apps, "minutes": minutes,
+            "sites": sites, "allow": allow, "apps": apps, "minutes": minutes, "alwaysBlock": alwaysBlock,
             "limits": limits.map { limit -> [String: Any] in
                 var l: [String: Any] = ["sites": limit.sites]
                 if let h = limit.perHour { l["perHour"] = h }
@@ -61,7 +63,7 @@ public struct Config: Equatable, Codable, Sendable {
 
     """
 
-    private static let keys: Set = ["sites", "allow", "apps", "minutes", "schedule", "limits"]
+    private static let keys: Set = ["sites", "allow", "apps", "minutes", "schedule", "limits", "alwaysBlock"]
     private static let limitKeys: Set = ["sites", "perHour", "perDay"]
     private static let scheduleKeys: Set = ["days", "start", "end"]
 
@@ -84,6 +86,10 @@ public struct Config: Equatable, Codable, Sendable {
         config.sites = try stringList(object, "sites")
         config.allow = try stringList(object, "allow")
         config.apps = try stringList(object, "apps")
+        config.alwaysBlock = try stringList(object, "alwaysBlock")
+        if let bad = RuleSet(sites: config.alwaysBlock, allow: []).invalidEntries.first {
+            throw ConfigError("Invalid site rule \"\(bad)\" in alwaysBlock")
+        }
 
         let compiled = config.rules
         if let bad = compiled.invalidEntries.first {

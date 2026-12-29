@@ -78,6 +78,11 @@ struct MenuPanel: View {
             .controlSize(.large)
             .disabled(model.config.sites.isEmpty && model.config.apps.isEmpty)
 
+            if !model.limits.alwaysBlocked.isEmpty {
+                Label("Always blocked: \(model.limits.alwaysBlocked.joined(separator: ", "))", systemImage: "nosign")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .lineLimit(2)
+            }
             if let schedule = model.config.schedule {
                 Label("Schedule: \(schedule.summary)", systemImage: "calendar")
                     .font(.caption).foregroundStyle(.secondary)

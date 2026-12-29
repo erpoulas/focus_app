@@ -49,6 +49,7 @@ public struct LimitStatus: Equatable, Sendable, Identifiable {
 /// Counts time on limited sites, one second per tick, and says which are used up.
 ///
 /// - The hourly count resets on the clock hour; everything resets at local midnight.
+/// - Also tracks the always-blocked list, with the same rule for edits.
 /// - Limits are fixed for the day when it starts. Edits that make them stricter apply
 ///   at once; edits that loosen them (higher minutes, a removed limit, a new allow
 ///   entry) wait until the next day.
@@ -59,6 +60,10 @@ public struct LimitTracker: Codable, Equatable, Sendable {
     public private(set) var limits: [TimeLimit] = []
     /// Allow entries in force today.
     public private(set) var allow: [String] = []
+    /// Always-blocked sites in force today. Optional in storage so usage files saved
+    /// before this existed still load.
+    private var alwaysBlockedToday: [String]?
+    public var alwaysBlocked: [String] { alwaysBlockedToday ?? [] }
     private var hourUsed: [String: Int] = [:]
     private var dayUsed: [String: Int] = [:]
 
@@ -72,6 +77,7 @@ public struct LimitTracker: Codable, Equatable, Sendable {
             hour = hourNow
             limits = config.limits
             allow = config.allow
+            alwaysBlockedToday = config.alwaysBlock
             hourUsed = [:]
             dayUsed = [:]
             return
@@ -89,6 +95,10 @@ public struct LimitTracker: Codable, Equatable, Sendable {
         }
         let liveAllow = Set(config.allow)
         allow = allow.filter(liveAllow.contains)
+        // Additions apply now; removals wait for tomorrow.
+        var always = alwaysBlocked
+        for site in config.alwaysBlock where !always.contains(site) { always.append(site) }
+        alwaysBlockedToday = always
     }
 
     /// Adds one second to every limit whose sites appear in `activeURLs` (each limit at
