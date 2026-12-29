@@ -41,7 +41,6 @@ COUNT = "s => document.querySelectorAll(s).length"
 # still noticed. The pages are loaded in English, so matching "Shorts" here is safe.
 SHORTS_LINKS = 'ytd-page-manager a[href^="/shorts"]'
 SHORTS_NAV = '#guide a[title="Shorts"], ytd-mini-guide-renderer a[aria-label="Shorts"], ytd-app a[href="/shorts/"]'
-COMMENT_LINKS = 'a[href*="&lc="]'
 RELATED_LINKS = f"""() => [...document.querySelectorAll('ytd-watch-flexy a[href^="/watch"]')]
   .filter(a => !a.closest('#movie_player, ytd-playlist-panel-renderer, ytd-watch-metadata, ytd-comments'))
   .filter(a => !a.href.includes('dQw4w9WgXcQ')).filter({VISIBLE}).length"""
@@ -150,14 +149,13 @@ async def check_home(p):
 async def check_watch(p):
     await p.must_show("Player", "#movie_player video")
     await p.must_show("Search box", 'input[name="search_query"]')
-    for feature in ["Related videos", "Comments", "Comments panel"]:
-        await p.rule(feature)
+    # Comments are shown on purpose; only related videos are hidden here.
+    await p.rule("Related videos")
     for _ in range(4):
         await p.page.evaluate("scrollBy(0, 700)")
         await p.page.wait_for_timeout(500)
     if await p.page.evaluate(RELATED_LINKS):
         p.fail("Related videos", "visible")
-    await p.must_not_show("Comments", COMMENT_LINKS)
     await check_end_screen(p)
 
 

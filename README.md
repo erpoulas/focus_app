@@ -50,7 +50,7 @@ Double-click **Uninstall Blocker.command**. It won't run during a block; end the
 
 ## Quieter YouTube (optional)
 
-`~/Documents/quiet-youtube/quiet.css` hides the home feed, related videos, comments, Shorts and end-screen suggestions. Choose it in Safari > Settings > Advanced > Style sheet.
+`~/Documents/quiet-youtube/quiet.css` hides the home feed, related videos, Shorts and end-screen suggestions (comments stay visible). Choose it in Safari > Settings > Advanced > Style sheet.
 
 `./quiet-youtube/install.sh` adds a weekly check that sends a notification if a YouTube redesign breaks it; `./quiet-youtube/uninstall.sh` removes the check.
 

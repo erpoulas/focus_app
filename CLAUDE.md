@@ -23,7 +23,7 @@ When asked to "fix YouTube":
 3. **Update only the broken selector** in `~/Documents/quiet-youtube/quiet.css`. Leave the other rules and all `[names]` alone; the check finds rules by those names.
    - Prefer custom element names and link patterns like `a[href^="/shorts"]`. Avoid generated class names and visible text. The player is the exception: it only has `ytp-` classes.
    - Every selector must name something only YouTube has, because Safari applies the file to all sites.
-   - Never hide the player, search, subscriptions, playlists or channel pages.
+   - Never hide the player, search, subscriptions, playlists, channel pages or comments (the user wants comments shown).
 4. **Rerun the check** until nothing is `BROKEN`. Then ask the user to restart Safari and look.
 
 If the CSS is fine and the check itself is out of date (for example a must-show selector was renamed), fix `quiet-youtube/check.py` instead and say so. The home feed, the Subscriptions Shorts shelf and other signed-in pages can't be checked signed out: ask the user what they see.
